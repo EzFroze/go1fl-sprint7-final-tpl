@@ -1,12 +1,14 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCafeNegative(t *testing.T) {
@@ -46,5 +48,111 @@ func TestCafeWhenOk(t *testing.T) {
 		handler.ServeHTTP(response, req)
 
 		assert.Equal(t, http.StatusOK, response.Code)
+	}
+}
+
+func TestCafeCount(t *testing.T) {
+	handler := http.HandlerFunc(mainHandle)
+
+	requests := []struct {
+		count    int
+		status   int
+		expected int
+	}{
+		{
+			0,
+			http.StatusOK,
+			0,
+		},
+		{
+			1,
+			http.StatusOK,
+			1,
+		},
+		{
+			2,
+			http.StatusOK,
+			2,
+		},
+		{
+			100,
+			http.StatusOK,
+			min(100, len(cafeList["moscow"])),
+		},
+	}
+
+	for _, v := range requests {
+		response := httptest.NewRecorder()
+
+		req := httptest.NewRequest("GET", fmt.Sprintf("/cafe?city=moscow&count=%d", v.count), nil)
+
+		handler.ServeHTTP(response, req)
+
+		require.Equal(t, v.status, response.Code)
+
+		body := strings.TrimSpace(response.Body.String())
+
+		var bodyLen int
+
+		if body == "" {
+			bodyLen = 0
+		} else {
+			bodyLen = len(strings.Split(body, ","))
+		}
+
+		assert.Equal(t, v.expected, bodyLen)
+	}
+}
+
+func TestCafeSearch(t *testing.T) {
+	handler := http.HandlerFunc(mainHandle)
+
+	requests := []struct {
+		search   string
+		status   int
+		expected int
+	}{
+		{
+			"фасоль",
+			http.StatusOK,
+			0,
+		},
+		{
+			"кофе",
+			http.StatusOK,
+			2,
+		},
+		{
+			"вилка",
+			http.StatusOK,
+			1,
+		},
+	}
+
+	for _, v := range requests {
+		response := httptest.NewRecorder()
+
+		req := httptest.NewRequest("GET", fmt.Sprintf("/cafe?city=moscow&search=%s", v.search), nil)
+
+		handler.ServeHTTP(response, req)
+
+		require.Equal(t, v.status, response.Code)
+
+		body := strings.TrimSpace(response.Body.String())
+
+		var bodyLen int
+
+		if body == "" {
+			bodyLen = 0
+		} else {
+			bodySlice := strings.Split(body, ",")
+
+			bodyLen = len(bodySlice)
+			for _, str := range bodySlice {
+				assert.True(t, strings.Contains(strings.ToLower(str), strings.ToLower(v.search)))
+			}
+		}
+
+		assert.Equal(t, v.expected, bodyLen)
 	}
 }
