@@ -56,27 +56,22 @@ func TestCafeCount(t *testing.T) {
 
 	requests := []struct {
 		count    int
-		status   int
 		expected int
 	}{
 		{
 			0,
-			http.StatusOK,
 			0,
 		},
 		{
 			1,
-			http.StatusOK,
 			1,
 		},
 		{
 			2,
-			http.StatusOK,
 			2,
 		},
 		{
 			100,
-			http.StatusOK,
 			min(100, len(cafeList["moscow"])),
 		},
 	}
@@ -88,7 +83,7 @@ func TestCafeCount(t *testing.T) {
 
 		handler.ServeHTTP(response, req)
 
-		require.Equal(t, v.status, response.Code)
+		require.Equal(t, http.StatusOK, response.Code)
 
 		body := strings.TrimSpace(response.Body.String())
 
@@ -149,7 +144,7 @@ func TestCafeSearch(t *testing.T) {
 
 			bodyLen = len(bodySlice)
 			for _, str := range bodySlice {
-				assert.True(t, strings.Contains(strings.ToLower(str), strings.ToLower(v.search)))
+				assert.Contains(t, strings.ToLower(str), strings.ToLower(v.search))
 			}
 		}
 
